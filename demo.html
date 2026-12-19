@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge NLP · Aamir Ali</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152b38;--muted:#476070;--fine:#ccd9de;--paper:#f5f7f8;--teal:#006b60;--mint:#dbf5ec;--amber:#9d4117;--peach:#ffebdc;--slate:#1b3543}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+main{max-width:1020px;margin:auto;padding:30px clamp(16px,4vw,44px)}
+header,footer,.spread{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--fine);padding:0 0 14px;margin:0 0 22px}
+.tag,.stamp,.label{font:700 12px/1.4 "Segoe UI",Arial,sans-serif;letter-spacing:1.45px;text-transform:uppercase;color:var(--teal)}
+.stamp{color:var(--muted);letter-spacing:1px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(32px,4.5vw,46px)/1.14 Georgia,serif;letter-spacing:-1.3px}
+h2{font-size:20px;line-height:1.3}
+.intro{max-width:790px;color:var(--muted);margin:10px 0 22px;font-size:17px}
+.box,.dark{padding:clamp(16px,3vw,28px);border-radius:16px;min-width:0}
+.box{background:white;border:1px solid #d6e0e4}
+.dark{background:var(--ink);color:#fff}
+.dark .label{color:#a0decb}
+.dark .note{color:#cee0e8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.stack{display:grid;gap:14px}
+label,.group{font-size:15px;font-weight:600}
+button,select,input{color:inherit;font:inherit;line-height:1.3;min-width:0;max-width:100%;accent-color:var(--teal)}
+button,select,input[type=text]{background:#fff;border:1px solid #9ab0b9;border-radius:8px;min-height:44px;padding:10px 13px;font-size:15px;font-weight:600}
+input[type=text],select{display:block;width:100%;margin-top:6px}
+input[type=range]{width:100%;display:block;margin:10px 0;min-height:28px}
+input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin:0 7px 2px 0}
+button,select,input[type=checkbox],input[type=range]{cursor:pointer}
+button:hover{background:#ecf5f5}
+button[aria-pressed=true],.primary{color:#fff;background:var(--teal);border-color:var(--teal)}
+.primary:hover{background:#004f48}
+:focus-visible{outline:3px solid #bf6311;outline-offset:3px}
+.group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.stat{font:600 clamp(22px,3vw,28px)/1.3 "Segoe UI",Arial,sans-serif;letter-spacing:-.5px;margin:6px 0}
+.note,footer{font-size:14px;color:var(--muted)}
+.note{margin-top:8px}
+.good,.bad,.wait{padding:16px 20px;border-radius:12px;background:var(--mint);color:#03594d}
+.bad{color:#823412;background:var(--peach)}
+.wait{color:#3d4274;background:#ebedff}
+footer{border-top:1px solid var(--fine);margin:22px 0 0;padding-top:14px}
+a{color:#00655d;text-underline-offset:3px}
+svg{display:block;width:100%;height:auto}
+.mono,output{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #e1e9ec}
+th{color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:700px){main{padding-top:19px}.grid{grid-template-columns:1fr}.intro{font-size:16px}.tag,.stamp{font-size:11px}header{margin-bottom:17px}button{font-size:14px}td,th{padding:8px 3px}footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:430px){.group>*{flex:1 1 44%}.group{gap:6px}.grid{gap:12px}button{padding:8px}.box,.dark{padding:15px}.stat{font-size:21px}}
+.word{display:inline-block;margin:10px 6px 0 0;padding:6px 10px;border-radius:6px;font:16px Consolas,monospace;background:#314d5d;color:#fff}
+.word.known{color:#03594d;background:#bceedd}
+#scorebar{height:13px;border-radius:7px;background:#efe6db;overflow:hidden;margin:16px 0 5px}
+#amount{background:#007466;height:100%}
+details{margin-top:17px}summary{cursor:pointer;font-weight:600}#review{font-size:18px;font-weight:400;padding:13px}
+#extraLabel{display:block;margin-top:14px}#vocab{overflow-wrap:anywhere}.word{max-width:100%;overflow-wrap:anywhere}
+td{vertical-align:top}#data{margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header><span class="tag">Edge NLP</span><span class="stamp">Offline  /  Small vocabulary experiment</span></header>
+<h1>What does the model miss?</h1>
+<p class="intro">Try a customer message with a classifier trained on eight invented film reviews. Add a few delivery examples and compare which words the model can use.</p>
+<noscript>This local demonstration requires JavaScript. The project README also has a text walkthrough.</noscript>
+<div class="group" role="group" aria-label="Review examples" id="presets">
+  <button>Movie review</button><button>Delivery</button><button>Mixed message</button><button>Negation</button>
+</div>
+<section class="box">
+  <label>Type a review in English<input type="text" id="review" maxlength="180" autocomplete="off"></label>
+  <label id="extraLabel"><input type="checkbox" id="extra">Include four delivery examples in training</label>
+</section>
+<div class="grid" aria-live="polite">
+  <section class="dark"><span class="label">Words seen in training</span>
+    <div id="vocab" class="stat"></div><div id="words"></div>
+    <p class="note" id="omitted"></p>
+  </section>
+  <section class="box"><span class="label">Positive class · Naive Bayes</span>
+    <div id="score" class="stat"></div><div id="scorebar"><div id="amount"></div></div>
+    <p id="explain" class="note"></p>
+  </section>
+</div>
+<details class="box"><summary id="listTitle">See the training examples</summary>
+<table><thead><tr><th>Positive</th><th>Negative</th></tr></thead><tbody id="data"></tbody></table></details>
+<p class="note">This browser example fits a small word-count model with equal class priors and add-one smoothing. The repository also includes the separate CNN–LSTM implementation.</p>
+<footer><span>Aamir Ali  ·  MUET  ·  Sentiment analysis</span><a href="https://github.com/aamiralimashori/edge-nlp-customer-feedback">Project notes on GitHub ↗</a></footer>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const films=[
+  ["excellent story","terrible story"],["great acting","poor acting"],
+  ["funny movie","boring movie"],["i loved the film","i hated the film"]
+];
+const deliveries=[["fast delivery","late delivery"],["intact screen","cracked screen"]];
+const examples=["The story was excellent.","The delivery was excellent.","Fast delivery but a cracked screen.","The movie was not great."];
+const tokenize=text=>text.toLowerCase().match(/[a-z0-9]+(?:'[a-z0-9]+)?/g)||[];
+function estimate(rows,words){
+  const counts=[new Map(),new Map()],total=[0,0],vocab=new Set();
+  rows.forEach(pair=>pair.forEach((review,j)=>{
+    for(const token of tokenize(review)){
+      vocab.add(token);
+      counts[j].set(token,(counts[j].get(token)||0)+1);
+      total[j]++;
+    }
+  }));
+  const known=words.filter(w=>vocab.has(w));
+  const log=counts.map((m,j)=>known.reduce((v,w)=>v+Math.log(((m.get(w)||0)+1)/(total[j]+vocab.size)),0));
+  return {vocab,known,score:known.length ? 1/(1+Math.exp(log[1]-log[0])) : null};
+}
+function update(){
+  const rows=el("extra").checked ? films.concat(deliveries) : films;
+  const text=el("review").value, words=tokenize(text);
+  const {vocab,known,score}=estimate(rows,words);
+  el("vocab").textContent=known.length+" of "+words.length+" words";
+  el("words").replaceChildren();
+  for(const w of words){
+    const token=document.createElement("span");
+    token.className=vocab.has(w)?"word known":"word";
+    token.textContent=w;
+    el("words").append(token);
+  }
+  const missing=words.filter(w=>!vocab.has(w));
+  el("omitted").textContent=missing.length?"Ignored words — "+missing.join(", "):words.length?"All words occur in training.":"Enter a few words to begin.";
+  el("score").textContent=score===null?"No evidence":(score*100).toFixed(1)+"%";
+  el("scorebar").hidden=score===null;
+  el("amount").style.width=(score||0)*100+"%";
+  el("explain").textContent=score===null?"None of the words occur in this training set.":
+    words.includes("not")?"The model ignores ‘not’. It can get the meaning backwards.":
+    Math.abs(score-.5)<1e-8?"Evenly balanced. A tie can hide a positive remark and a complaint in the same sentence.":
+    "The score favours the "+(score>.5?"positive":"negative")+" class. This score describes one sentence.";
+  el("listTitle").textContent="See all "+rows.length*2+" training examples";
+  el("data").replaceChildren();
+  rows.forEach(pair=>{const row=el("data").insertRow();pair.forEach(s=>row.insertCell().textContent=s)});
+  [...el("presets").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(text===examples[i])));
+}
+[...el("presets").children].forEach((b,i)=>b.onclick=()=>{el("review").value=examples[i];update()});
+el("review").oninput=update;
+el("extra").onchange=update;
+el("review").value=examples[1];
+update();
+</script>
+</body>
+</html>

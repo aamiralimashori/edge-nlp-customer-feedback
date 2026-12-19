@@ -1,6 +1,7 @@
 """Local review sentiment demo. The IMDb vocabulary reserves 0, 1 and 2."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
@@ -42,12 +43,12 @@ def smoke(keras, np):
     index = {"good": 5, "bad": 9}
     x = np.array([encode(word, index) for word in index], dtype="int32")
     model.train_on_batch(x, np.array([[1.0], [0.0]], dtype="float32"))
-    before = model(x, training=False).numpy()
+    before = keras.ops.convert_to_numpy(model(x, training=False))
     with TemporaryDirectory() as folder:
         path = Path(folder) / "check.keras"
         model.save(path)
         loaded = keras.models.load_model(path, compile=False)
-        after = loaded(x, training=False).numpy()
+        after = keras.ops.convert_to_numpy(loaded(x, training=False))
     if after.shape != (2, 1) or not np.isfinite(after).all():
         raise RuntimeError("Unexpected output from the saved classifier")
     np.testing.assert_allclose(before, after, atol=1e-6)
@@ -74,7 +75,7 @@ def predict(keras, np, text):
     index = json.loads((ARTIFACTS / "index.json").read_text(encoding="utf-8"))
     x = np.array([encode(text, index)], dtype="int32")
     model = keras.models.load_model(ARTIFACTS / "model.keras", compile=False)
-    score = float(model(x, training=False).numpy()[0, 0])
+    score = float(keras.ops.convert_to_numpy(model(x, training=False))[0, 0])
     label = "positive" if score >= 0.5 else "negative"
     print(f"{label} (positive-class score {score:.3f})")
 
@@ -87,6 +88,8 @@ def main():
     action.add_argument("--predict", metavar="TEXT")
     parser.add_argument("--limit", type=int, help="Maximum examples per split")
     parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--backend", choices=("tensorflow", "jax"),
+                        help="Override the Keras backend for this run")
     args = parser.parse_args()
     if args.epochs < 1 or (args.limit is not None and args.limit < 10):
         parser.error("Use at least one epoch and at least ten samples per split")
@@ -94,8 +97,10 @@ def main():
         (ARTIFACTS / name).is_file() for name in ("index.json", "model.keras")
     ):
         parser.error("Run --train first to save the model and vocabulary")
+    if args.backend:
+        os.environ["KERAS_BACKEND"] = args.backend
     import numpy as np
-    from tensorflow import keras
+    import keras
 
     keras.utils.set_random_seed(42)
     if args.smoke:

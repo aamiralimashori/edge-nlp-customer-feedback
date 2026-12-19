@@ -1,22 +1,26 @@
 # Edge NLP · Offline sentiment analysis
 
-**MUET · October 2025 · Third place, departmental Edge AI Project Competition**
+**MUET · October 2025** · Third place in the departmental Edge AI competition
 
-I wanted to see what happens when a model trained on movie reviews reads short messages about deliveries or customer service. This project uses the IMDb dataset for training. The product examples are a way to explore that change of context.
+I trained a sentiment model on film reviews. Then I tried a sentence about a delivery. Could the model recognise an unhappy customer if the message started with praise for fast shipping?
 
-## Model
+## Try a review in your browser
 
-```text
-Review → word IDs → embedding → 1D convolution → max pooling → LSTM → binary score
-```
+[Download the ZIP](https://github.com/aamiralimashori/edge-nlp-customer-feedback/archive/refs/heads/main.zip), extract it and open **demo.html**. I made a small, separate classifier so you can see exactly which words influence a score. Everything runs locally.
 
-The course implementation used a vocabulary of 5,000 entries, sequences of 200 tokens and a learned 128-dimensional embedding. A convolution looks for local word patterns. The LSTM processes the resulting sequence before the final classification.
+[![The browser example recognises two words in The delivery was excellent. The training data has no examples of delivery.](preview.png)](https://github.com/aamiralimashori/edge-nlp-customer-feedback/archive/refs/heads/main.zip)
 
-This version separates training from inference, handles unknown words consistently and saves the vocabulary alongside the model. It does not require a separate GloVe download.
+Choose **Mixed message**. The tiny film vocabulary has no evidence for this sentence. Add the four delivery examples and the positive and negative words balance out. The tie hides a complaint about a cracked screen.
 
-## Run the model
+Now try **Negation**. Deleting “not” leaves the score unchanged. That tells you something about the training examples, even before looking at the code.
 
-Use Python 3.11 or 3.12 in a virtual environment. The first installation and initial IMDb download require internet access.
+The browser example fits multinomial Naive Bayes with equal class priors and add-one smoothing on eight or twelve invented sentences. Its scores belong to that teaching example alone.
+
+## Run the CNN–LSTM
+
+My [Python model](sentiment.py) uses a learned embedding, a one-dimensional convolution, max pooling and an LSTM. It reads up to 200 tokens from a vocabulary of 5,000 entries. The first setup and IMDb download require internet access.
+
+Use Python 3.11 or 3.12 in a fresh virtual environment. The default setup uses TensorFlow.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -25,22 +29,26 @@ python sentiment.py --train
 python sentiment.py --predict "The package arrived early but the screen was cracked."
 ```
 
-- **Smoke test** runs one training step on synthetic inputs and checks that saving and loading preserve the output. It does not download the dataset.
-- **Training** fits three epochs and reports the held-out IMDb result. Saved files go into `artifacts/`.
-- **Prediction** reads the two saved files locally. Use artifacts you created yourself. The printed score is the model’s positive-class output.
+- **Smoke test** runs one training step on two synthetic inputs, saves and reloads the model and checks that its predictions survive the round trip. It works without the IMDb dataset.
+- **Training** fits three epochs and prints the held-out IMDb result. A shorter run with `--train --limit 512 --epochs 1` checks the pipeline. Either run replaces local files in `artifacts/`.
+- **Prediction** uses the saved model and word index offline. Use artifacts you trained yourself.
 
-To try a smaller training run, use `python sentiment.py --train --limit 512 --epochs 1`. This overwrites the local artifacts. Treat a small run as a pipeline check.
+<details>
+<summary>Alternative CPU check with Keras 3 and JAX</summary>
 
-## Why the dataset matters
+In a separate Python 3.12 environment, install the optional packages and run the same smoke test.
 
-| Example input | What to look for |
-| --- | --- |
-| The story was excellent. | Language similar to the training data |
-| The delivery was excellent. | A familiar adjective in a new context |
-| The delivery was fast but the screen was cracked. | Two opinions compressed into one label |
+```sh
+python -m pip install -r requirements-jax.txt
+python sentiment.py --smoke --backend jax
+```
 
-An IMDb evaluation only measures performance on movie reviews. A useful next experiment would use labelled customer messages and record model size, latency and memory on a named device. I have not reported customer-domain accuracy or an embedded-device benchmark here.
+</details>
 
-Run `python -m unittest -v` to check the text encoding without installing TensorFlow.
+Run `python -m unittest -v` to check tokenisation, unknown words, padding and truncation without installing a machine learning framework.
+
+## What I’d measure next
+
+An IMDb score describes film reviews. For a customer support application, I’d label a separate set of messages, keep mixed complaints as their own test group, and measure latency and memory on the target device. I haven’t measured those results here.
 
 [All engineering projects](https://github.com/aamiralimashori/engineering-projects)
